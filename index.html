@@ -30,6 +30,8 @@ nav>button[aria-expanded=true],nav>button[aria-pressed=true]{border-color:var(--
 #picked button.plain{padding:0 16px}
 #picked button.clear{background:none;color:var(--soft);padding:0 8px}
 #picked img{width:34px;height:34px;border-radius:50%}
+#dl{color:var(--soft);font-variant-numeric:tabular-nums;border:0}
+#dl:hover{color:var(--glow)}
 .panel{position:sticky;top:64px;z-index:4;background:var(--deep)}
 .panel>div{max-width:1600px;margin:auto;padding:14px 16px 12px}
 .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
@@ -75,7 +77,7 @@ dialog[open]{display:grid;grid-template-rows:52px minmax(0,1fr) auto}
 .info button,.info a{text-decoration:underline;text-decoration-color:#8a5a63;text-underline-offset:5px;padding:0;min-height:44px;display:inline-flex;align-items:center}
 .info button:hover,.info a:hover{color:var(--glow)}
 .info span{color:var(--soft)}
-@media(max-width:600px){nav{gap:4px 14px;font-size:15px}#grid,main{gap:4px}#grid{gap:4px}main{padding-inline:4px}.go{display:none}header p{font-size:16px}.top input{flex:1 1 90px;width:90px}.top{gap:8px}.pill,#ups button{padding:0 13px}#ups{margin:0 -16px;padding:0 16px;flex:0 0 calc(100% + 32px);gap:8px}.strip>button{display:none}#faces{margin:0 -16px;padding-inline:12px}}
+@media(max-width:600px){#dl{padding:0}nav{gap:4px 14px;font-size:15px}#grid,main{gap:4px}#grid{gap:4px}main{padding-inline:4px}.go{display:none}header p{font-size:16px}.top input{flex:1 1 90px;width:90px}.top{gap:8px}.pill,#ups button{padding:0 13px}#ups{margin:0 -16px;padding:0 16px;flex:0 0 calc(100% + 32px);gap:8px}.strip>button{display:none}#faces{margin:0 -16px;padding-inline:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 #gate{position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:30px;padding:24px;background:radial-gradient(circle at 50% 42%,#3d1220,var(--bg) 62%);text-align:center;transition:opacity .9s,visibility .9s}
 #gate.gone{opacity:0;visibility:hidden}
@@ -90,9 +92,9 @@ body.locked{overflow:hidden}
 </style></head><body class="locked">
 <div id="gate"><h1>Rebeca &amp; Matthew</h1><form id="gf"><input id="pw" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required autofocus><button aria-label="Enter">→</button></form><p id="gm" role="status"></p></div>
 <div id="site" hidden><header><img id="hero" alt="Matthew and Rebeca hugging"><div><h1>Rebeca &amp; Matthew</h1><p>12 December 2026</p></div></header>
-<nav aria-label="Filter photos"><button id="bf" aria-expanded="false" aria-controls="pf">Filter</button><span id="count" role="status"></span><div id="picked"></div></nav>
+<nav aria-label="Filter photos"><button id="bf" aria-expanded="false" aria-controls="pf">Filter</button><span id="count" role="status"></span><button id="dl"></button><div id="picked"></div></nav>
 <section class="panel" id="pf" aria-label="Filter photos" hidden><div>
-<div class="top"><input type="search" id="q" placeholder="Find a name" aria-label="Find a name"><button class="pill" id="bn" aria-pressed="false">No one</button><button class="pill" id="only" aria-pressed="false">Only them</button><div id="ups" role="group" aria-label="Camera"></div></div>
+<div class="top"><input type="search" id="q" placeholder="Name" aria-label="Find a name"><button class="pill" id="bn" aria-pressed="false">No one</button><button class="pill" id="only" aria-pressed="false">Only them</button><div id="ups" role="group" aria-label="Camera"></div></div>
 <div class="strip"><button id="fl" aria-label="Earlier faces">‹</button><div id="faces" role="group" aria-label="People"></div><button id="fr" aria-label="More faces">›</button></div></div></section>
 <main><div id="grid"></div><p id="empty" hidden>No photo has that combination. <button id="reset">Show all photos</button></p></main>
 <footer><b>Thank you for being there</b></footer></div>
@@ -101,13 +103,41 @@ body.locked{overflow:hidden}
 function start(d,get){
 const $=i=>document.getElementById(i),el=(t,o={},...k)=>{const e=Object.assign(document.createElement(t),o);e.append(...k);return e};
 const face=i=>'data:image/jpeg;base64,'+d.faces[i];
-const urls={},pic=n=>urls[n]??=get(n).then(b=>URL.createObjectURL(new Blob([b],{type:'image/jpeg'}))).catch(()=>{delete urls[n];return''});
 let P=[],N=[],U=[],show=[],who=new Set(),by=new Set(),none=false,only=false,at=0;
 const fits=(p,w=who)=>none?p.none:[...w].every(i=>p.p.includes(i))&&(!only||!w.size||(p.p.length===w.size&&!p.x));
 const upOk=p=>!by.size||by.has(p.u);
 const packs={};// thumbnails ship 20 to a file: p/00.json holds photos 000-019
-const thumb=k=>{const f=String(Math.floor(k/20)).padStart(2,'0');packs[f]??=get('p/'+f).then(b=>JSON.parse(new TextDecoder().decode(b))).catch(()=>{delete packs[f];return{}});return packs[f].then(d=>d[k]?'data:image/jpeg;base64,'+d[k]:pic('l/'+k))};
+const thumb=k=>{const f=String(Math.floor(k/20)).padStart(2,'0');packs[f]??=get('p/'+f).then(b=>JSON.parse(new TextDecoder().decode(b))).catch(()=>{delete packs[f];return{}});return packs[f].then(d=>d[k]?'data:image/jpeg;base64,'+d[k]:src('l/'+k))};
 const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const i=e.target.firstChild;i.onload=()=>i.classList.add('on');thumb(i.dataset.s).then(s=>i.src=s);io.unobserve(e.target)}},{rootMargin:'900px'});
+const blobs={},pic=n=>blobs[n]??=get(n).then(b=>new Blob([b],{type:'image/jpeg'})).catch(e=>{delete blobs[n];throw e});
+const urls={},src=n=>urls[n]??=pic(n).then(b=>URL.createObjectURL(b)).catch(()=>{delete urls[n];return''});
+const stills=()=>show.filter(p=>!p.v),mb=n=>n<1e6?'under 1 MB':Math.round(n/1e6)+' MB',file=p=>`rebeca-and-matthew-${p.k}.jpg`;
+let job=null;
+function dlText(){if(job)return;const s=stills();$('dl').hidden=!s.length;$('dl').textContent=`Save ${s.length>1?'all':'photo'} (${mb(s.reduce((a,p)=>a+p.b,0))})`}
+function give(blob,name){const u=URL.createObjectURL(blob),a=el('a',{href:u,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+// a plain uncompressed zip: JPEGs do not shrink further
+const crcT=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0});
+const crc=b=>{let c=~0;for(const x of b)c=crcT[(c^x)&255]^(c>>>8);return ~c>>>0};
+function zip(fs){
+  const out=[],dir=[];let at=0,dl=0;
+  for(const[name,b,c]of fs){const n=new TextEncoder().encode(name);
+    const core=v=>{v.u16(20).u16(0).u16(0).u16(0).u16(0x5D8C).u32(c).u32(b.size).u32(b.size).u16(n.length).u16(0)};// dated 12 Dec 2026
+    const H=len=>{const d=new DataView(new ArrayBuffer(len));let o=0;return{d,u16(x){d.setUint16(o,x,true);o+=2;return this},u32(x){d.setUint32(o,x,true);o+=4;return this}}};
+    const a=H(30);a.u32(0x04034b50);core(a);const e=H(46);e.u32(0x02014b50).u16(20);core(e);e.u16(0).u16(0).u16(0).u32(0).u32(at);
+    out.push(a.d,n,b);dir.push(e.d,n);at+=30+n.length+b.size;dl+=46+n.length}
+  const z=new DataView(new ArrayBuffer(22));z.setUint32(0,0x06054b50,true);z.setUint16(8,fs.length,true);z.setUint16(10,fs.length,true);z.setUint32(12,dl,true);z.setUint32(16,at,true);
+  return new Blob([...out,...dir,z],{type:'application/zip'})}
+async function saveOne(p,b){const old=b.textContent;try{const f=new File([await pic('l/'+p.k)],file(p),{type:'image/jpeg'});
+    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});else give(f,f.name)}
+  catch(e){if(e.name!=='AbortError'){b.textContent='Could not save. Try again';setTimeout(()=>b.textContent=old,3000)}}}
+async function saveAll(){
+  if(job){job.stop=true;return}
+  const s=stills();if(s.length===1)return saveOne(s[0],$('dl'));
+  const j=job={stop:false},res=[];let i=0,n=0,bad=false;const say=()=>$('dl').textContent=`Saving ${n} of ${s.length}, tap to stop`;say();
+  try{await Promise.all([0,1,2,3].map(async()=>{while(i<s.length&&!j.stop){const q=i++,b=await pic('l/'+s[q].k);res[q]=[file(s[q]),b,crc(new Uint8Array(await b.arrayBuffer()))];n++;say()}}));
+    if(!j.stop)give(zip(res),`rebeca-and-matthew-${s.length}-photos.zip`)}
+  catch{j.stop=true;bad=true}
+  job=null;if(bad){$('dl').textContent='Could not save. Try again'}else dlText()}
 const label=p=>p.p.length?p.p.map(i=>N[i].n).join(', '):p.none?'No one in frame':'Guests';
 function layout(){
   const W=$('grid').clientWidth,g=W<600?4:8,H=W<600?170:W<1100?230:290,k=$('grid').children;let row=[],s=0;
@@ -121,7 +151,7 @@ function draw(){
   $('grid').replaceChildren(...show.map((p,i)=>{const im=el('img',{alt:label(p)});im.dataset.s=p.k;const b=el('button',{className:p.v?'play':'',onclick:()=>open(i)},im);b.setAttribute('aria-label',(p.v?'Video: ':'Photo: ')+label(p));return b}));
   layout();for(const b of $('grid').children)io.observe(b);
   $('empty').hidden=show.length>0;$('count').textContent=show.length+(show.length===1?' photo':' photos');
-  $('bn').setAttribute('aria-pressed',none);$('only').setAttribute('aria-pressed',only);$('only').disabled=!who.size;
+  dlText();$('bn').setAttribute('aria-pressed',none);$('only').setAttribute('aria-pressed',only);$('only').disabled=!who.size;
   const c=[...who].map(i=>{const b=el('button',{onclick:()=>{who.delete(i);draw()}},el('img',{src:face(i),alt:''}),N[i].n+' ×');b.setAttribute('aria-label','Remove '+N[i].n);return b});
   for(const u of by)c.push(el('button',{className:'plain',textContent:u+' ×',onclick:()=>{by.delete(u);draw()}}));
   if(only)c.push(el('button',{className:'plain',textContent:'Only them ×',onclick:()=>{only=false;draw()}}));
@@ -142,11 +172,12 @@ function arrows(){const f=$('faces');$('fl').disabled=f.scrollLeft<2;$('fr').dis
 function pick(i){none=false;who.has(i)?who.delete(i):who.add(i);draw()}
 function panel(){const o=$('pf').hidden;$('pf').hidden=!o;$('bf').setAttribute('aria-expanded',o);arrows();
   if(o){const t=document.querySelector('header').offsetHeight;if(scrollY<t)scrollTo({top:t})}}
-function load(i){for(const j of[i,i+1,i-1]){const s=$('reel').children[j];if(s&&!s.firstChild){const im=el('img',{alt:label(show[j])});s.append(im);pic('l/'+show[j].k).then(u=>im.src=u)}}}
+function load(i){for(const j of[i,i+1,i-1]){const s=$('reel').children[j];if(s&&!s.firstChild){const im=el('img',{alt:label(show[j])});s.append(im);src('l/'+show[j].k).then(u=>im.src=u)}}}
 function info(){
   const p=show[at];$('n').textContent=`${at+1} of ${show.length}`;$('prev').hidden=!at;$('next').hidden=at===show.length-1;
   const k=p.p.map(i=>{const b=el('button',{textContent:N[i].n,onclick:()=>{$('box').close();who=new Set([i]);by.clear();none=only=false;draw();scrollTo({top:$('grid').getBoundingClientRect().top+scrollY-140})}});b.title='See all photos of '+N[i].n;return b});
   if(p.u)k.push(el('span',{textContent:p.u}));
+  if(!p.v){const b=el('button',{textContent:'Save photo',onclick:()=>saveOne(p,b)});k.push(b)}
   k.push(el('a',{href:`https://drive.google.com/file/d/${p.d}/view`,target:'_blank',rel:'noopener',textContent:p.v?'Watch the video':'Original photo'}));
   $('info').replaceChildren(...k);
 }
@@ -156,12 +187,12 @@ $('reel').addEventListener('scroll',()=>{const i=Math.round($('reel').scrollLeft
 $('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);$('x').onclick=()=>$('box').close();
 $('box').addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();go(d)}});
 $('box').addEventListener('close',()=>{document.body.style.overflow='';$('grid').children[at]?.focus({preventScroll:true});$('grid').children[at]?.scrollIntoView({block:'nearest'})});
-$('bf').onclick=panel;$('faces').addEventListener('scroll',arrows);
+$('bf').onclick=panel;$('dl').onclick=saveAll;$('faces').addEventListener('scroll',arrows);
 for(const[b,d]of[['fl',-1],['fr',1]])$(b).onclick=()=>$('faces').scrollBy({left:d*$('faces').clientWidth*.8,behavior:'smooth'});
 $('bn').onclick=()=>{none=!none;who.clear();draw()};$('only').onclick=()=>{only=!only;draw()};$('reset').onclick=clear;
 $('q').oninput=find;
 let lw=0;new ResizeObserver(()=>{const w=$('grid').clientWidth;if(w!==lw){lw=w;layout();arrows()}if($('box').open)$('reel').scrollTo({left:at*$('reel').clientWidth,behavior:'instant'})}).observe(document.body);
-pic('hero').then(u=>$('hero').src=u);
+src('hero').then(u=>$('hero').src=u);
   P=d.photos;N=d.people;U=[...new Set(P.map(p=>p.u).filter(Boolean))].sort();
   $('faces').append(...N.map((p,i)=>{const b=el('button',{onclick:()=>pick(i)},el('img',{src:face(i),alt:'',loading:'lazy'}),el('span',{textContent:p.n}));b.dataset.i=i;return b}));
   $('ups').append(...U.map(u=>{const b=el('button',{textContent:u,onclick:()=>{by.has(u)?by.delete(u):by.add(u);draw()}});b.dataset.u=u;return b}));
