@@ -106,8 +106,8 @@ const face=i=>'data:image/jpeg;base64,'+d.faces[i];
 let P=[],N=[],U=[],show=[],who=new Set(),by=new Set(),none=false,only=false,at=0;
 const fits=(p,w=who)=>none?p.none:[...w].every(i=>p.p.includes(i))&&(!only||!w.size||(p.p.length===w.size&&!p.x));
 const upOk=p=>!by.size||by.has(p.u);
-const packs={};// thumbnails ship 20 to a file: p/00.json holds photos 000-019
-const thumb=k=>{const f=String(Math.floor(k/20)).padStart(2,'0');packs[f]??=get('p/'+f).then(b=>JSON.parse(new TextDecoder().decode(b))).catch(()=>{delete packs[f];return{}});return packs[f].then(d=>d[k]?'data:image/jpeg;base64,'+d[k]:src('l/'+k))};
+const packs={},packOf={};// thumbnails ship 20 to a file: each photo's t says which file
+const thumb=k=>{const f=String(packOf[k]).padStart(2,'0');packs[f]??=get('p/'+f).then(b=>JSON.parse(new TextDecoder().decode(b))).catch(()=>{delete packs[f];return{}});return packs[f].then(d=>d[k]?'data:image/jpeg;base64,'+d[k]:src('l/'+k))};
 const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const i=e.target.firstChild;i.onload=()=>i.classList.add('on');thumb(i.dataset.s).then(s=>i.src=s);io.unobserve(e.target)}},{rootMargin:'900px'});
 const blobs={},pic=n=>blobs[n]??=get(n).then(b=>new Blob([b],{type:'image/jpeg'})).catch(e=>{delete blobs[n];throw e});
 const urls={},src=n=>urls[n]??=pic(n).then(b=>URL.createObjectURL(b)).catch(()=>{delete urls[n];return''});
@@ -193,7 +193,7 @@ $('bn').onclick=()=>{none=!none;who.clear();draw()};$('only').onclick=()=>{only=
 $('q').oninput=find;
 let lw=0;new ResizeObserver(()=>{const w=$('grid').clientWidth;if(w!==lw){lw=w;layout();arrows()}if($('box').open)$('reel').scrollTo({left:at*$('reel').clientWidth,behavior:'instant'})}).observe(document.body);
 src('hero').then(u=>$('hero').src=u);
-  P=d.photos;N=d.people;U=[...new Set(P.map(p=>p.u).filter(Boolean))].sort();
+  P=d.photos;N=d.people;for(const p of P)packOf[p.k]=p.t;U=[...new Set(P.map(p=>p.u).filter(Boolean))].sort();
   $('faces').append(...N.map((p,i)=>{const b=el('button',{onclick:()=>pick(i)},el('img',{src:face(i),alt:'',loading:'lazy'}),el('span',{textContent:p.n}));b.dataset.i=i;return b}));
   $('ups').append(...U.map(u=>{const b=el('button',{textContent:u,onclick:()=>{by.has(u)?by.delete(u):by.add(u);draw()}});b.dataset.u=u;return b}));
   draw();
