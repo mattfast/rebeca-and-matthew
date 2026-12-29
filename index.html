@@ -73,10 +73,18 @@ dialog[open]{display:grid;grid-template-rows:52px minmax(0,1fr) auto}
 #reel img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .go{position:absolute;top:50%;translate:0 -50%;width:56px;height:88px;font-size:40px;opacity:.75;z-index:2;text-shadow:0 0 12px #000}
 .go:hover{opacity:1}#prev{left:6px}#next{right:6px}
-.info{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;justify-content:center;padding:8px 16px 16px;min-height:72px;max-height:32dvh;overflow-y:auto}
-.info button,.info a{text-decoration:underline;text-decoration-color:#8a5a63;text-underline-offset:5px;padding:0;min-height:44px;display:inline-flex;align-items:center}
-.info button:hover,.info a:hover{color:var(--glow)}
-.info span{color:var(--soft)}
+.info{display:flex;align-items:center;justify-content:space-between;gap:10px 28px;padding:10px 16px 16px}
+.info>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.info button,.info a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:99px;text-decoration:none;white-space:nowrap;transition:background .2s,color .2s}
+.info svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#tags{max-height:28dvh;overflow-y:auto}
+#tags button{background:var(--deep);padding:0 14px 0 5px}
+#tags img{width:34px;height:34px;border-radius:50%}
+#tags .cam{background:none;color:var(--soft);padding:0 10px}
+#acts{flex:none}
+#acts button,#acts a{border:1px solid #6b3a47}
+.info button:hover,.info a:hover,#tags .cam:hover{background:var(--wine);color:var(--ink)}
+@media(max-width:700px){.info{flex-direction:column;align-items:stretch;gap:10px;padding:10px 0 14px}.info #tags{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 12px}#tags button{flex:none}.info #acts{padding:0 12px}#acts>*{flex:1;justify-content:center}}
 @media(max-width:600px){#dl{padding:0}nav{gap:4px 14px;font-size:15px}#grid,main{gap:4px}#grid{gap:4px}main{padding-inline:4px}.go{display:none}header p{font-size:16px}.top input{flex:1 1 90px;width:90px}.top{gap:8px}.pill,#ups button{padding:0 13px}#ups{margin:0 -16px;padding:0 16px;flex:0 0 calc(100% + 32px);gap:8px}.strip>button{display:none}#faces{margin:0 -16px;padding-inline:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 #gate{position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:30px;padding:24px;background:radial-gradient(circle at 50% 42%,#3d1220,var(--bg) 62%);text-align:center;transition:opacity .9s,visibility .9s}
@@ -98,7 +106,7 @@ body.locked{overflow:hidden}
 <div class="strip"><button id="fl" aria-label="Earlier faces">‹</button><div id="faces" role="group" aria-label="People"></div><button id="fr" aria-label="More faces">›</button></div></div></section>
 <main><div id="grid"></div><p id="empty" hidden>No photo has that combination. <button id="reset">Show all photos</button></p></main>
 <footer><b>Thank you for being there</b></footer></div>
-<dialog id="box" aria-label="Photo viewer"><div class="bar"><span id="n"></span><button id="x" aria-label="Close">×</button></div><div id="reel" tabindex="-1"></div><button class="go" id="prev" aria-label="Previous photo">‹</button><button class="go" id="next" aria-label="Next photo">›</button><div class="info" id="info"></div></dialog>
+<dialog id="box" aria-label="Photo viewer"><div class="bar"><span id="n"></span><button id="x" aria-label="Close">×</button></div><div id="reel" tabindex="-1"></div><button class="go" id="prev" aria-label="Previous photo">‹</button><button class="go" id="next" aria-label="Next photo">›</button><div class="info" id="info"><div id="tags" role="group" aria-label="In this photo"></div><div id="acts" role="group" aria-label="Photo actions"></div></div></dialog>
 <script>
 function start(d,get){
 const $=i=>document.getElementById(i),el=(t,o={},...k)=>{const e=Object.assign(document.createElement(t),o);e.append(...k);return e};
@@ -129,7 +137,7 @@ function zip(fs){
   return new Blob([...out,...dir,z],{type:'application/zip'})}
 async function saveOne(p,b){const old=b.textContent;try{const f=new File([await pic('l/'+p.k)],file(p),{type:'image/jpeg'});
     if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});else give(f,f.name)}
-  catch(e){if(e.name!=='AbortError'){b.textContent='Could not save. Try again';setTimeout(()=>b.textContent=old,3000)}}}
+  catch(e){if(e.name!=='AbortError'){b.textContent='Try again';setTimeout(()=>b.textContent=old,3000)}}}
 async function saveAll(){
   if(job){job.stop=true;return}
   const s=stills();if(s.length===1)return saveOne(s[0],$('dl'));
@@ -138,6 +146,8 @@ async function saveAll(){
     if(!j.stop)give(zip(res),`rebeca-and-matthew-${s.length}-photos.zip`)}
   catch{j.stop=true;bad=true}
   job=null;if(bad){$('dl').textContent='Could not save. Try again'}else dlText()}
+const ICON={camera:'M4 8h3.5L9 5.5h6L16.5 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',save:'M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14',open:'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',play:'M8 5.5v13l10.5-6.5z'};
+const icon=n=>{const X='http://www.w3.org/2000/svg',s=document.createElementNS(X,'svg'),q=document.createElementNS(X,'path');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');q.setAttribute('d',ICON[n]);s.append(q);return s};
 const label=p=>p.p.length?p.p.map(i=>N[i].n).join(', '):p.none?'No one in frame':'Guests';
 function layout(){
   const W=$('grid').clientWidth,g=W<600?4:8,H=W<600?170:W<1100?230:290,k=$('grid').children;let row=[],s=0;
@@ -175,11 +185,14 @@ function panel(){const o=$('pf').hidden;$('pf').hidden=!o;$('bf').setAttribute('
 function load(i){for(const j of[i,i+1,i-1]){const s=$('reel').children[j];if(s&&!s.firstChild){const im=el('img',{alt:label(show[j])});s.append(im);src('l/'+show[j].k).then(u=>im.src=u)}}}
 function info(){
   const p=show[at];$('n').textContent=`${at+1} of ${show.length}`;$('prev').hidden=!at;$('next').hidden=at===show.length-1;
-  const k=p.p.map(i=>{const b=el('button',{textContent:N[i].n,onclick:()=>{$('box').close();who=new Set([i]);by.clear();none=only=false;draw();scrollTo({top:$('grid').getBoundingClientRect().top+scrollY-140})}});b.title='See all photos of '+N[i].n;return b});
-  if(p.u)k.push(el('span',{textContent:p.u}));
-  if(!p.v){const b=el('button',{textContent:'Save photo',onclick:()=>saveOne(p,b)});k.push(b)}
-  k.push(el('a',{href:`https://drive.google.com/file/d/${p.d}/view`,target:'_blank',rel:'noopener',textContent:p.v?'Watch the video':'Original photo'}));
-  $('info').replaceChildren(...k);
+  const jump=(w,c)=>()=>{$('box').close();who=new Set(w);by.clear();c.forEach(u=>by.add(u));none=only=false;draw();scrollTo({top:$('grid').getBoundingClientRect().top+scrollY-140})};
+  const t=p.p.map(i=>{const b=el('button',{onclick:jump([i],[]),title:'See all photos of '+N[i].n},el('img',{src:face(i),alt:''}),N[i].n);b.setAttribute('aria-label',b.title);return b});
+  if(p.u){const b=el('button',{className:'cam',onclick:jump([],[p.u]),title:'See everything from '+p.u},icon('camera'),p.u);b.setAttribute('aria-label',b.title);t.push(b)}
+  $('tags').replaceChildren(...t);$('tags').scrollTo(0,0);
+  const a=[];
+  if(!p.v){const s=el('span',{textContent:'Save'});a.push(el('button',{title:'Save this photo to your device',onclick:()=>saveOne(p,s)},icon('save'),s))}
+  a.push(el('a',{href:`https://drive.google.com/file/d/${p.d}/view`,target:'_blank',rel:'noopener',title:p.v?'Watch the video in Google Drive':'Open the full-size original in Google Drive'},icon(p.v?'play':'open'),p.v?'Watch video':'Original'));
+  $('acts').replaceChildren(...a);
 }
 function open(i){at=i;$('reel').replaceChildren(...show.map(()=>el('div')));$('box').showModal();document.body.style.overflow='hidden';load(i);$('reel').scrollTo({left:i*$('reel').clientWidth,behavior:'instant'});info();$('reel').focus()}
 const go=d=>{const j=Math.max(0,Math.min(show.length-1,at+d));load(j);$('reel').scrollTo({left:j*$('reel').clientWidth,behavior:'instant'})};
